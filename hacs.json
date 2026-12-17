@@ -1,8 +1,10 @@
 {
   "name": "kaadas",
   "content_in_root": false,
-  "country": ["CN"],
-  "homeassistant": "2024.1.0",
+  "country": [
+    "CN"
+  ],
+  "homeassistant": "2026.12.0",
   "render_readme": true,
   "iot_class": "Cloud Polling"
 }
