@@ -90,7 +90,7 @@ class DeviceInfoCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                       wifi_list[0] if len(wifi_list) == 1 else {})
         from homeassistant.helpers import device_registry as dr
         registry = dr.async_get(self.hass)
-        device_entry = registry.async_get_device(identifiers={(DOMAIN, self._entry.entry_id)})
+        device_entry = registry.async_get_device_by_identifier((DOMAIN, self._entry.entry_id), self._entry.entry_id)
         settings = {**self._entry.data, **self._entry.options}
         if device_entry:
             registry.async_update_device(device_entry.id, name=settings.get("display_name") or device.get("lockNickname") or "凯迪仕门锁")
@@ -107,7 +107,10 @@ class DeviceInfoCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
 
 def records(result):
-    data = result.get("data")
+    # 没有记录时服务端直接省略 data 字段，而不是返回空列表。
+    data = result.get("data", [])
+    if data is None:
+        data = []
     if not isinstance(data, list) or any(not isinstance(r, dict) for r in data):
         raise UpdateFailed("Invalid Kaadas record list")
     return data
