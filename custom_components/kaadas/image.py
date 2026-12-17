@@ -3,12 +3,12 @@ from __future__ import annotations
 import io
 import logging
 from datetime import datetime
-from pathlib import Path
 
 import aiohttp
 from homeassistant.components.image import ImageEntity
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from homeassistant.util import dt as dt_util
@@ -18,6 +18,13 @@ from .const import DOMAIN
 from .runtime import device_info
 
 _LOGGER = logging.getLogger(__name__)
+
+
+def _rotate(image_bytes: bytes) -> bytes:
+    image = Image.open(io.BytesIO(image_bytes))
+    output = io.BytesIO()
+    image.rotate(90, expand=True).save(output, format=image.format or "JPEG")
+    return output.getvalue()
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_entities: AddEntitiesCallback) -> None:
@@ -57,7 +64,6 @@ class KaadasDoorbellImage(CoordinatorEntity, ImageEntity):
             "thumb_url": data.get("thumb_url"),
             "text_content": data.get("text_content"),
             "time": data.get("time"),
-            "local_image": "/local/kaadas/doorbell_latest.jpg",
         }
 
     @property
@@ -77,25 +83,16 @@ class KaadasDoorbellImage(CoordinatorEntity, ImageEntity):
             return self._cached_image
 
         try:
-            async with aiohttp.ClientSession() as session:
-                async with session.get(thumb_url, timeout=10) as response:
-                    if response.status != 200:
-                        _LOGGER.warning("下载门铃图片失败，状态码: %s", response.status)
-                        return self._cached_image
-                    image_bytes = await response.read()
+            session = async_get_clientsession(self.hass)
+            async with session.get(thumb_url, timeout=aiohttp.ClientTimeout(total=10)) as response:
+                if response.status != 200:
+                    _LOGGER.warning("下载门铃图片失败，状态码: %s", response.status)
+                    return self._cached_image
+                image_bytes = await response.read()
 
-            image = Image.open(io.BytesIO(image_bytes))
-            rotated = image.rotate(90, expand=True)
-            output = io.BytesIO()
-            rotated.save(output, format=image.format or "JPEG")
-            self._cached_image = output.getvalue()
+            self._cached_image = await self.hass.async_add_executor_job(_rotate, image_bytes)
             self._last_event_id = event_id
             self._image_last_updated = dt_util.utcnow()
-
-            local_path = Path("/config/www/kaadas/doorbell_latest.jpg")
-            local_path.parent.mkdir(parents=True, exist_ok=True)
-            local_path.write_bytes(self._cached_image)
-
             return self._cached_image
 
         except Exception as err:

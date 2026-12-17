@@ -41,6 +41,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         user_agent=data[CONF_USER_AGENT],
         phone_name=data[CONF_PHONE_NAME],
         settings=data,
+        entry_id=entry.entry_id,
     )
 
     state = StateManager(hass, entry, data)

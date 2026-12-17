@@ -16,4 +16,4 @@ DOORBELL_ENDPOINT = "/app/record/operation/visit"
 DEVICE_INFO_ENDPOINT = "/app/user/findAllBindDevice"
 ALARM_ENDPOINT = "/app/record/operation/alarm"
 
-DEFAULT_INTERVALS = {"poll_interval_event": 5, "poll_interval_alarm": 5, "poll_interval_doorbell": 10, "poll_interval_info": 14400}
+DEFAULT_INTERVALS = {"poll_interval_event": 5, "poll_interval_alarm": 15, "poll_interval_doorbell": 15, "poll_interval_info": 14400}
